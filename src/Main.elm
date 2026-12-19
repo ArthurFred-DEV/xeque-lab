@@ -234,19 +234,19 @@ update msg m =
 piece c =
     case Char.toUpper c of
         'K' ->
-            ( "♚", "Rei" )
+            ( "king", "Rei" )
 
         'Q' ->
-            ( "♛", "Dama" )
+            ( "queen", "Dama" )
 
         'R' ->
-            ( "♜", "Torre" )
+            ( "rook", "Torre" )
 
         'B' ->
-            ( "♝", "Bispo" )
+            ( "bishop", "Bispo" )
 
         _ ->
-            ( "♞", "Cavalo" )
+            ( "knight", "Cavalo" )
 
 
 board m =
@@ -269,6 +269,13 @@ board m =
                 Just src ->
                     legal m.pos |> List.filter (\( s, _ ) -> s == src) |> List.map Tuple.second
 
+        lastMove =
+            if m.won /= Nothing then
+                m.won
+
+            else
+                m.reply
+
         cell x y =
             let
                 s =
@@ -280,6 +287,9 @@ board m =
 
                     else if List.member s targets then
                         " target"
+
+                    else if Maybe.map (\( from, to ) -> from == s || to == s) lastMove == Just True then
+                        " played"
 
                     else
                         ""
@@ -315,7 +325,7 @@ board m =
                                     else
                                         " · pretas"
                                    )
-                            , span [ class ("piece " ++ color) ] [ text symbol ]
+                            , span [ class ("piece " ++ color ++ " " ++ symbol), attribute "aria-hidden" "true" ] []
                             )
 
                 rank =
@@ -351,7 +361,7 @@ board m =
             button [ class ("cell" ++ shade ++ mark), attribute "aria-label" (square s ++ " " ++ name), attribute "data-square" (square s), onClick (Select s) ]
                 [ span [ class "rank" ] [ text rank ], content, span [ class "file" ] [ text file ] ]
     in
-    div [ class "board" ] (List.concatMap (\y -> List.map (\x -> cell x y) order) (List.reverse order))
+    div [ class "frame" ] [ div [ class "board" ] (List.concatMap (\y -> List.map (\x -> cell x y) order) (List.reverse order)) ]
 
 
 btn style label action =
@@ -369,9 +379,9 @@ editor m =
     else
         div [ class "editor" ]
             [ h2 [] [ text "Analisar posição FEN" ]
-            , p [] [ text "Até seis peças incluindo os dois reis. Use os seis campos de uma FEN sem peões, roque ou en passant." ]
+            , p [] [ text "Cole uma FEN com os seis campos e até seis peças, incluindo os dois reis. Use posições sem peões, roque ou en passant." ]
             , input [ attribute "aria-label" "Posição FEN", value m.draft, onInput Draft ] []
-            , p [ class "warning" ] [ text m.error ]
+            , p [ class "warning", attribute "aria-live" "polite" ] [ text m.error ]
             , div [ class "row" ] [ btn "plain" "Cancelar" Edit, btn "primary" "Buscar mate" Analyze ]
             ]
 
@@ -383,7 +393,7 @@ variants m =
 
         Just proof ->
             div [ class "replies" ]
-                [ p [] [ text ("Após " ++ notation proof.first ++ ", escolha uma defesa para testar.") ]
+                [ p [] [ text ("Defesas após " ++ displayMove proof.first) ]
                 , div [ class "row wrap" ]
                     (List.map
                         (\( move, _ ) ->
@@ -400,6 +410,10 @@ variants m =
                         proof.replies
                     )
                 ]
+
+
+displayMove ( source, target ) =
+    square source ++ " → " ++ square target
 
 
 playPanel m =
@@ -433,16 +447,23 @@ playPanel m =
 
         explanation =
             if m.won /= Nothing then
-                "A linha termina em " ++ (Maybe.map notation m.won |> Maybe.withDefault "") ++ ". O rei não tem defesa."
+                "Com " ++ (Maybe.map displayMove m.won |> Maybe.withDefault "") ++ ", o rei fica em xeque e sem defesa."
+
+            else if List.isEmpty (legal m.original) then
+                if checked m.original m.original.white then
+                    "O rei já está em xeque e não há nenhum lance legal."
+
+                else
+                    "Sem xeque e sem lances legais, a partida termina empatada."
 
             else if List.isEmpty m.proofs then
-                "A busca termina no terceiro meio-lance. Finais mais longos ficam fora desse horizonte."
+                "A análise considera até dois lances de ataque e uma resposta. Um mate mais longo ainda pode ser possível."
 
             else if m.reply /= Nothing then
-                "A defesa já respondeu no tabuleiro. Encontre o lance final."
+                "A resposta está marcada no tabuleiro. Encontre o lance final."
 
             else if mateOne then
-                "Selecione uma peça e depois a casa de destino para dar xeque-mate."
+                "Escolha uma peça e toque na casa de destino para dar xeque-mate."
 
             else
                 "Encontre um primeiro lance que garanta o mate contra qualquer resposta."
@@ -458,7 +479,7 @@ playPanel m =
             not (List.isEmpty m.proofs) && m.won == Nothing
     in
     div [ class "panel" ]
-        [ div [ class "row apart" ]
+        [ div [ class "row apart pager" ]
             [ span [ class "eyebrow" ]
                 [ text
                     (if m.index < 0 then
@@ -468,29 +489,33 @@ playPanel m =
                         "Estudo " ++ padded (m.index + 1) ++ " / " ++ padded (List.length studies)
                     )
                 ]
-            , div [ class "row" ] [ button [ class "nav", onClick (Study (max 0 m.index - 1)), title "Anterior" ] [ text "←" ], button [ class "nav", onClick (Study (m.index + 1)), title "Próximo" ] [ text "→" ] ]
+            , div [ class "row" ] [ button [ class "nav prev", onClick (Study (max 0 m.index - 1)), title "Estudo anterior", attribute "aria-label" "Estudo anterior" ] [], button [ class "nav", onClick (Study (m.index + 1)), title "Próximo estudo", attribute "aria-label" "Próximo estudo" ] [] ]
             ]
-        , h1 [] [ text description ]
-        , div [ class "side" ]
-            [ span
-                [ class
-                    (if m.original.white then
-                        "dot"
+        , h1 [ attribute "aria-live" "polite" ] [ text description ]
+        , if active then
+            div [ class "side" ]
+                [ span
+                    [ class
+                        (if m.original.white then
+                            "dot"
 
-                     else
-                        "dot filled"
-                    )
+                         else
+                            "dot filled"
+                        )
+                    ]
+                    []
+                , text status
                 ]
-                []
-            , text status
-            ]
+
+          else
+            text ""
         , p [ class "instructions" ] [ text explanation ]
         , variants m
         , div [ attribute "aria-live" "polite", class "warning" ] [ text m.note ]
         , if active then
             div [ class "row actions" ]
-                [ btn "primary" "Pedir dica" Hint
-                , btn "plain"
+                [ btn "primary hint" "Pedir dica" Hint
+                , btn "plain eye"
                     (if m.reveal then
                         "Ocultar solução"
 
@@ -501,29 +526,63 @@ playPanel m =
                 ]
 
           else
-            btn "primary" "Próximo estudo  →" (Study (m.index + 1))
+            btn "primary nav next" "Próximo estudo" (Study (m.index + 1))
         , if m.reveal && active then
-            div [ class "solutions" ] [ strong [] [ text "Lances vencedores" ], p [] [ text (String.join "  ·  " (List.map notation (winning m))) ], text "Clique nas casas indicadas. Nos mates em dois, você poderá explorar todas as defesas." ]
+            div [ class "solutions", attribute "aria-live" "polite" ]
+                [ strong []
+                    [ text
+                        (if List.length (winning m) == 1 then
+                            "Lance vencedor"
+
+                         else
+                            "Lances vencedores"
+                        )
+                    ]
+                , p [] [ text (String.join "  ·  " (List.map displayMove (winning m))) ]
+                ]
 
           else
             text ""
         , div [ class "studies" ]
-            [ div [ class "row apart" ] [ strong [] [ text "Coleção de finais" ], span [] [ text (String.fromInt (List.length m.done) ++ " / 11") ] ]
+            [ div [ class "row apart" ] [ strong [] [ text "Índice de finais" ], span [] [ text (String.fromInt (List.length m.done) ++ " de " ++ String.fromInt (List.length studies) ++ " resolvidos") ] ]
             , div [ class "numbers" ]
                 (List.indexedMap
                     (\i _ ->
-                        btn
-                            (if i == m.index then
-                                "current"
+                        button
+                            [ class
+                                ((if i == m.index then
+                                    "current "
 
-                             else if List.member i m.done then
-                                "done"
+                                  else
+                                    ""
+                                 )
+                                    ++ (if List.member i m.done then
+                                            "done"
 
-                             else
-                                ""
-                            )
-                            (padded (i + 1))
-                            (Study i)
+                                        else
+                                            ""
+                                       )
+                                )
+                            , onClick (Study i)
+                            , attribute "aria-current"
+                                (if m.index == i then
+                                    "true"
+
+                                 else
+                                    "false"
+                                )
+                            , attribute "aria-label"
+                                ("Estudo "
+                                    ++ padded (i + 1)
+                                    ++ (if List.member i m.done then
+                                            ", resolvido"
+
+                                        else
+                                            ""
+                                       )
+                                )
+                            ]
+                            [ text (padded (i + 1)) ]
                     )
                     studies
                 )
@@ -533,10 +592,21 @@ playPanel m =
 
 view m =
     div [ class "app" ]
-        [ header [] [ div [ class "logo" ] [ span [] [ text "♞" ], text "Xeque", strong [] [ text "Lab" ] ], btn "plain" "Analisar FEN  ↗" Edit ]
+        [ header []
+            [ div [ class "logo" ] [ text "Xeque", strong [] [ text "Lab" ] ]
+            , span [ class "masthead" ] [ text "Caderno de xadrez" ]
+            , btn "plain fen"
+                (if m.editing then
+                    "Fechar análise"
+
+                 else
+                    "Analisar FEN"
+                )
+                Edit
+            ]
         , editor m
         , main_ []
-            [ div [ class "left" ] [ board m, div [ class "row apart below" ] [ btn "bare" "↻  Reiniciar" Reset, btn "bare" "⇅  Girar tabuleiro" Flip ] ]
+            [ div [ class "left" ] [ board m, div [ class "row apart below" ] [ btn "bare reset" "Reiniciar" Reset, btn "bare flip" "Girar tabuleiro" Flip ] ]
             , playPanel m
             ]
         , footer [] [ text "Busca exata de mate em até dois lances", a [ href "https://github.com/ArthurFred-DEV/xeque-lab" ] [ text "Código no GitHub ↗" ] ]

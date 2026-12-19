@@ -42,4 +42,4 @@ A suíte verifica os lances-chave e a quantidade de lances legais de cada estudo
 
 A análise aceita até seis peças, incluindo um rei por cor, sem peões, roque ou en passant. O leitor valida a estrutura e restrições básicas da posição, sem reconstruir o histórico da partida. A análise tática desconsidera empate por repetição e contagem de lances. Uma posição sem solução no horizonte ainda pode ter um mate mais longo. O progresso vale para a aba aberta.
 
-Fontes locais sob a SIL Open Font License 1.1 em [web/fonts](web/fonts). A interface usa DM Sans, Fraunces e Noto Sans Symbols 2.
+O tabuleiro combina uma moldura de nogueira em CSS e [veios de madeira em SVG](web/wood.svg). As [peças](web/pieces.svg) e o [cavalo do logotipo](web/knight.svg) foram desenhados para o projeto. As fontes DM Sans e Fraunces estão em [web/fonts](web/fonts) sob a SIL Open Font License 1.1.

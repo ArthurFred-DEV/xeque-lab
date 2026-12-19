@@ -1,0 +1,31 @@
+/* Traços dos controles. Os ícones herdam a cor de cada botão. */
+.fen::before, .reset::before, .flip::before, .hint::before, .eye::before, .nav::before, .done::before {
+  content: "";
+  display: inline-block;
+  width: 1.28em;
+  height: 1.28em;
+  flex-shrink: 0;
+  background: currentColor;
+  mask: var(--icon) no-repeat center / contain;
+}
+.fen {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><rect x='3.5' y='3.5' width='17' height='17' rx='1.6'/><path d='M9 4v16m6-16v16M4 9h16M4 15h16'/><path fill='currentColor' d='M9 9h6v6H9z'/></svg>");
+}
+.reset {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M4 10a8.3 8.3 0 1 1 1.5 7M4 4v6h6'/></svg>");
+}
+.flip {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M3 8h17l-5-5M21 16H4l5 5'/></svg>");
+}
+.hint {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M9 17c0-3.6-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5.4-4 9zM10 21h4M12 16v-5l-2-2M12 11l2-2'/></svg>");
+}
+.eye {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M1 12Q12-4 23 12Q12 28 1 12Z'/><circle cx='12' cy='12' r='3.5'/></svg>");
+}
+.nav {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12h16m-7-7 7 7-7 7'/></svg>");
+}
+.done {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='m5 11 5 5 10-10'/></svg>");
+}
