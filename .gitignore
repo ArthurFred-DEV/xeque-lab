@@ -1,0 +1,5 @@
+elm-stuff/
+web/elm.js
+node_modules/
+.DS_Store
+*.log
